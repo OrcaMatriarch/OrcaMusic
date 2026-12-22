@@ -1,0 +1,36 @@
+databases:
+  - name: orcamusic-db
+    plan: free
+    databaseName: orcamusic
+    user: orcamusic
+
+services:
+  - type: web
+    name: orcamusic
+    runtime: python
+    plan: free
+    rootDir: OrcaMusic
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+    startCommand: gunicorn OrcaMusic.wsgi:application
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: orcamusic-db
+          property: connectionString
+      - key: MEDIA_ROOT
+        value: /var/data/media
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+    disk:
+      name: orcamusic-media
+      mountPath: /var/data
+      sizeGB: 1
